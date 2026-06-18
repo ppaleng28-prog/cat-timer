@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Buddy Cat Timer 🐱</title>
+    <!-- นำเข้าฟอนต์น่ารักๆ จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 1. ส่วนการตกแต่ง (CSS) --- */
+        :root {
+            --bg-color: #fff9f2;      /* สีพื้นหลังครีมๆ อบอุ่น */
+            --work-color: #ffb3b3;    /* สีชมพูพาสเทลตอนเรียน */
+            --break-color: #b3f0ff;   /* สีฟ้าพาสเทลตอนพัก */
+            --text-color: #5c4d43;    /* สีตัวอักษรน้ำตาลเข้ม */
+        }
+
+        body {
+            font-family: 'Mitr', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            transition: background-color 0.5s ease;
+        }
+
+        .timer-card {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(92, 77, 67, 0.1);
+            text-align: center;
+            width: 350px;
+            border: 4px solid #f2e6df;
+        }
+
+        /* ทำให้น้องแมวดุ๊กดิ๊ก ลอยขึ้นลงช้าๆ */
+        .cat-display {
+            font-size: 90px;
+            margin-bottom: 10px;
+            animation: float 3s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .status-message {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            min-height: 30px;
+        }
+
+        .time-left {
+            font-size: 4rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+        }
+
+        button {
+            font-family: 'Mitr', sans-serif;
+            font-size: 1rem;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            font-weight: 400;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #startBtn { background-color: #b3ffb3; color: #2e5c2e; }
+        #pauseBtn { background-color: #ffe0b3; color: #664411; }
+        #resetBtn { background-color: #f2e6df; color: var(--text-color); }
+        
+        button:disabled {
+            background-color: #e6e6e6 !important;
+            color: #999999 !important;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- 2. โครงสร้างหน้าเว็บ (HTML) --- -->
+    <div class="timer-card" id="timerCard">
+        <!-- ใช้ Emoji แทนรูปภาพชั่วคราว สะดวกและไม่ต้องกลัวภาพไม่ขึ้นครับ -->
+        <div class="cat-display" id="catEmoji">🐱</div>
+        <div class="status-message" id="statusText">พร้อมจะมาพยายามด้วยกันหรือยังเมี๊ยว?</div>
+        <div class="time-left" id="timeDisplay">25:00</div>
+        
+        <div class="button-group">
+            <button id="startBtn" onclick="startTimer()">เริ่มเลย!</button>
+            <button id="pauseBtn" onclick="pauseTimer()" disabled>พักก่อน</button>
+            <button id="resetBtn" onclick="resetTimer()">เริ่มใหม่</button>
+        </div>
+    </div>
+
+    <!-- --- 3. ระบบควบคุมเวลา (JavaScript) --- -->
+    <script>
+        let countdown;
+        let timeLeft = 25 * 60; // เริ่มต้นที่ 25 นาที (แปลงเป็นวินาที)
+        let isTimerRunning = false;
+        let currentMode = 'work'; // มี 2 โหมด: 'work' (เรียน) และ 'break' (พัก)
+
+        const timeDisplay = document.getElementById('timeDisplay');
+        const statusText = document.getElementById('statusText');
+        const catEmoji = document.getElementById('catEmoji');
+        const timerCard = document.getElementById('timerCard');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            // ใส่เลข 0 ข้างหน้าถ้าหลักหน่วยต่ำกว่า 10
+            timeDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (isTimerRunning) return;
+            
+            isTimerRunning = true;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+
+            // ปรับข้อความและอีโมจิแมวตามโหมด
+            if (currentMode === 'work') {
+                statusText.textContent = "กำลังตั้งใจเรียนอยู่นะ ลุยกันเลยเมี๊ยว!";
+                catEmoji.textContent = "📚🐱";
+                timerCard.style.borderColor = "var(--work-color)";
+            } else {
+                statusText.textContent = "ได้เวลาพักผ่อนแย้ว หาขนมกินกันเมี๊ยว~";
+                catEmoji.textContent = "😴💤";
+                timerCard.style.borderColor = "var(--break-color)";
+            }
+
+            countdown = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                // เมื่อหมดเวลา
+                if (timeLeft < 0) {
+                    clearInterval(countdown);
+                    isTimerRunning = false;
+                    switchMode();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(countdown);
+            isTimerRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            statusText.textContent = "เหมียวนั่งรออยู่นะ แอบไปอู้มาหรือเปล่า?";
+            catEmoji.textContent = "👀";
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            isTimerRunning = false;
+            currentMode = 'work';
+            timeLeft = 25 * 60;
+            updateDisplay();
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            statusText.textContent = "พร้อมจะมาพยายามด้วยกันหรือยังเมี๊ยว?";
+            catEmoji.textContent = "🐱";
+            timerCard.style.borderColor = "#f2e6df";
+        }
+
+        function switchMode() {
+            // สลับโหมดเรียน/พัก
+            if (currentMode === 'work') {
+                currentMode = 'break';
+                timeLeft = 5 * 60; // พัก 5 นาที
+                alert("เก่งมากเมี๊ยว! ได้เวลาพัก 5 นาทีแล้วนะ");
+            } else {
+                currentMode = 'work';
+                timeLeft = 25 * 60; // เรียนต่อ 25 นาที
+                alert("หมดเวลาพักแล้ว มาตั้งใจต่อกันเถอะ!");
+            }
+            isTimerRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            updateDisplay();
+            startTimer(); // เริ่มนับเวลาโหมดใหม่ทันที
+        }
+
+        // เรียกใช้งานครั้งแรกเพื่อให้หน้าจอแสดง 25:00
+        updateDisplay();
+    </script>
+</body>
+</html>
